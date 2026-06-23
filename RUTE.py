@@ -1,20 +1,3 @@
-"""
-=====================================================================
- SISTEM NAVIGASI BERANGKAT KULIAH MAHASISWA (UNS) - VISUAL & COMPASS
-=====================================================================
-Pembaruan Struktur Algoritma & Visualisasi:
-1. Pembalikan Sumbu Koordinat: Kos di UTARA (Atas / Y Positif), 
-   Fakultas di SELATAN (Bawah / Y Negatif).
-2. Cross-Edges (Jalur Pintas): Ditambahkan jalur alternatif antar-kos 
-   dan antar-fakultas agar navigasi di lapangan lebih realistis.
-3. Fitur Legenda Terperinci & Kompas: Membantu navigasi visual di peta.
-4. Tanpa Perubahan Fitur: Mempertahankan 3 menu utama asli tanpa penambahan.
-
-Kebutuhan Library:
-pip install networkx matplotlib
-=====================================================================
-"""
-
 import heapq
 import math
 from itertools import permutations
@@ -30,12 +13,10 @@ except ImportError:
     print("Visualisasi peta dinonaktifkan. Install dengan: pip install networkx matplotlib\n")
 
 
-KECEPATAN_JALAN = 80  # meter per menit, asumsi kecepatan jalan kaki mahasiswa
+KECEPATAN_JALAN = 80 
 
 
-# =====================================================================
 # STRUKTUR DATA
-# =====================================================================
 
 @dataclass
 class Fakultas:
@@ -72,9 +53,7 @@ class HasilSurvei:
     total_jarak: int
 
 
-# =====================================================================
 # DISJOINT SET (UNION-FIND) UNTUK VALIDASI KONEKTIVITAS
-# =====================================================================
 
 class DisjointSet:
     def __init__(self):
@@ -94,12 +73,10 @@ class DisjointSet:
             self.parent[root_b] = root_a
 
 
-# =====================================================================
 # DATA UTAMA (GRAPH & KOORDINAT)
-# =====================================================================
 
 daftar_node = []
-koordinat_node = {}            # nama_node -> (x, y) untuk peta & mata angin
+koordinat_node = {}            
 daftar_fakultas = []
 jarak_fakultas_ke_gerbel = {}
 daftar_kos = []
@@ -174,13 +151,9 @@ def tambah_jalur_dua_arah(asal, tujuan, jalan, jarak):
 
 
 def isi_data():
-    # Menambahkan node beserta posisi koordinat kartesius (X, Y)
-    # Gerbel diposisikan sebagai jangkar pusat di (0,0)
     tambah_node("Gerbel", 0, 0)
 
-    # ==========================================
     # AREA FAKULTAS (SISI SELATAN / Y NEGATIF)
-    # ==========================================
     tambah_fakultas("FK", 40, 0, -40, "07:00")
     tambah_fakultas("FMIPA", 200, 100, -173, "07:00")
     tambah_fakultas("FKIP", 300, -150, -250, "07:30")
@@ -189,25 +162,22 @@ def isi_data():
     tambah_fakultas("FT", 900, -500, -750, "08:00")
     tambah_fakultas("FP", 1100, 500, -980, "07:30")
 
-    # ==========================================
+
     # AREA PATOKAN (SISI UTARA / Y POSITIF)
-    # ==========================================
     tambah_node("Toko Vape", -100, 111)
     tambah_node("Pertigaan ISI", -250, 111)
     tambah_node("Titik Lurus 40 Meter", 0, 40)
 
-    # ==========================================
+
     # AREA KOS (SISI UTARA / Y POSITIF)
-    # ==========================================
     tambah_kos("Kos Sora", 850000, "WiFi, KM Dalam", -110, 111)
     tambah_kos("Kos Azzahra", 700000, "WiFi, KM Luar", -250, 211)
     tambah_kos("Kos Bata Merah", 1000000, "WiFi, KM Dalam", -250, 11)
     tambah_kos("Kos Sakura", 950000, "WiFi, KM Dalam", 200, 40)
     tambah_kos("Kos Win", 750000, "WiFi, Sepeda", 0, 320)
 
-    # ==========================================
+
     # KONEKTIVITAS RUTE UTAMA
-    # ==========================================
     tambah_jalur_dua_arah("Gerbel", "Toko Vape", "Jalan Dewa", 150)
     tambah_jalur_dua_arah("Toko Vape", "Kos Sora", "Gang Sora", 10)
     tambah_jalur_dua_arah("Toko Vape", "Pertigaan ISI", "Jalan Dewa", 150)
@@ -217,23 +187,17 @@ def isi_data():
     tambah_jalur_dua_arah("Titik Lurus 40 Meter", "Kos Sakura", "Jalur Sakura", 200)
     tambah_jalur_dua_arah("Titik Lurus 40 Meter", "Kos Win", "Jalur Win", 280)
 
-    # ==========================================
     # JALUR BARU / PINTASAN (CROSS-EDGES)
-    # ==========================================
-    # 1. Jalur Pintas Antar-Kos (Utara)
     tambah_jalur_dua_arah("Kos Bata Merah", "Kos Sora", "Gang Pintas Bata-Sora", 120)
     tambah_jalur_dua_arah("Kos Sakura", "Kos Win", "Gang Alternatif Sakura-Win", 180)
 
-    # 2. Jalur Pintas Antar-Fakultas (Selatan)
     tambah_jalur_dua_arah("FT", "FISIP", "Jalan Lintas Teknik-Sosial", 300)
     tambah_jalur_dua_arah("FISIP", "FKIP", "Jalan Tembus FISIP-FKIP", 350)
     tambah_jalur_dua_arah("FMIPA", "FEB", "Jalan Penghubung MIPA-FEB", 250)
     tambah_jalur_dua_arah("FEB", "FP", "Jalan Tembus FEB-Pertanian", 310)
 
 
-# =====================================================================
 # VISUALISASI MAP (PETA INTERAKTIF)
-# =====================================================================
 
 def tampilkan_peta(rute=None):
     if not VISUALISASI_TERSEDIA:
@@ -257,10 +221,10 @@ def tampilkan_peta(rute=None):
     nx.draw_networkx_nodes(G, koordinat_node, nodelist=nodes_kos, node_color='#2196F3', label='Area Hunian Kos', node_size=500, edgecolors='black')
     nx.draw_networkx_nodes(G, koordinat_node, nodelist=nodes_patokan, node_color='#FFC107', label='Titik Patokan Jalan', node_size=300, edgecolors='black')
 
-    # Menggambar Edge (Jalan Penghubung)
+    # Menggambar Edge 
     nx.draw_networkx_edges(G, koordinat_node, edge_color='#BDBDBD', style='dashed', width=1.5)
 
-    # Jika ada rute aktif, gambarkan secara tebal berwarna merah menyala
+    # Jika ada rute aktif, gambarkan secara tebal berwarna merah 
     if rute:
         rute_edges = [(rute[i], rute[i + 1]) for i in range(len(rute) - 1)]
         nx.draw_networkx_edges(G, koordinat_node, edgelist=rute_edges, edge_color='#F44336', width=3.5, label='Rute Tercepat Anda')
@@ -271,7 +235,7 @@ def tampilkan_peta(rute=None):
     plt.title("PETA NAVIGASI MAHASISWA UNS\n[ Layout: Kos di Utara (Atas) | Fakultas di Selatan (Bawah) ]", fontsize=13, fontweight='bold', pad=15)
     plt.legend(scatterpoints=1, loc='upper right', framealpha=0.9, facecolor='white', edgecolor='gray')
     
-    # Kompas Visual sesuai orientasi baru peta
+    # Kompas Visual
     plt.text(0.06, 0.12, '     U (Utara)\n         |\nB <----+----> T\n         |\n     S (Selatan)', 
              transform=plt.gca().transAxes, fontsize=10, fontweight='bold', 
              ha='center', va='center', bbox=dict(boxstyle='round,pad=0.5', facecolor='#F5F5F5', alpha=0.9, edgecolor='gray'))
@@ -281,10 +245,7 @@ def tampilkan_peta(rute=None):
     plt.show()
 
 
-# =====================================================================
 # HELPER & DIJKSTRA
-# =====================================================================
-
 def baca_angka(prompt, mini, maks):
     while True:
         teks = input(prompt).strip()
@@ -355,10 +316,7 @@ def tampilkan_instruksi_rute(rute):
         if edge is not None:
             print(f" Langkah {i + 1}: {edge.instruksi} (Jarak: {edge.jarak} m)")
 
-
-# =====================================================================
 # VALIDASI KONEKTIVITAS GRAPH
-# =====================================================================
 
 def cek_konektivitas_graph():
     ds = DisjointSet()
@@ -375,11 +333,7 @@ def cek_konektivitas_graph():
     else:
         print("! Pengecekan sistem: Terdapat lokasi yang terisolasi dari rute utama.")
 
-
-# =====================================================================
-# FITUR MENU
-# =====================================================================
-
+# Menu
 def pilih_titik_awal():
     pilihan_awal = ["Gerbel"] + [kos.nama for kos in daftar_kos]
     print("\n[ Pilih Titik Keberangkatan ]")
